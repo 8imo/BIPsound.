@@ -1,0 +1,45 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Apply BIPsound update
+        run: |
+          if [ -f bipsound-update.zip ]; then
+            unzip -oq bipsound-update.zip
+            echo "Update diterapkan"
+          else
+            echo "bipsound-update.zip tidak ada, build versi polos"
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: dtolnay/rust-toolchain@1.99.1
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :composeApp:assembleNightlyDebug -Pnightly=true -PbuildNumber=${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spotube-apk
+          path: composeApp/build/outputs/apk/nightly/debug/*.apk
+          if-no-files-found: error
